@@ -34,6 +34,45 @@ EXPOSE 8080
 CMD ["java", "-jar", "app.jar"]
 ```
 
+## Java Multistage
+
+```
+# Stage 1: Build the application
+FROM maven:3.9-eclipse-temurin-17 AS build
+
+WORKDIR /app
+
+COPY pom.xml .
+COPY src ./src
+
+RUN mvn clean package -DskipTests
+
+# Stage 2: Run the application
+FROM eclipse-temurin:17-jre
+
+WORKDIR /app
+
+COPY --from=build /app/target/*.jar app.jar
+
+EXPOSE 8080
+
+CMD ["java", "-jar", "app.jar"]
+```
+
+Interview point: Multi-stage builds allow us to build Java applications using Maven in the first stage and run them using a lightweight JRE image in the second stage. This reduces the final Docker image size and avoids including Maven and build dependencies in the production container.
+
+
+**Why separately copied**
+
+```
+COPY pom.xml .
+COPY src ./src
+```
+
+
+
+---
+
 Good question. In this Dockerfile, **the Java application is NOT built inside Docker.** It is assumed that the JAR file has already been built before running `docker build`.
 
 The build happens in your local machine or CI/CD pipeline (Jenkins/GitLab).
