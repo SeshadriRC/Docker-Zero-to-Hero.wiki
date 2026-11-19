@@ -1,3 +1,4 @@
+```
 my-java-project/
 ├── pom.xml
 ├── src/
@@ -5,6 +6,7 @@ my-java-project/
 │       └── java/
 │           └── Application.java
 └── Dockerfile
+```
 
 ## Java single stage
 
