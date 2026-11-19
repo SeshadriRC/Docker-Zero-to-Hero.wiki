@@ -69,7 +69,27 @@ COPY pom.xml .
 COPY src ./src
 ```
 
+<html>
+<body>
+<!--StartFragment--><div><div></div><div><div><p><span>In a multi-stage Dockerfile, we copy </span><code><span>pom.xml</span></code><span> and </span><code><span>src</span></code><span> separately mainly to </span><span><span><strong>improve Docker build caching and avoid unnecessary Maven dependency downloads.</strong></span></span></p><p><span>Consider this:</span></p><div><pre dir="ltr"><code>FROM maven:3.9-eclipse-temurin-17 AS build
 
+WORKDIR /app
+
+COPY pom.xml .
+RUN mvn dependency:go-offline
+
+COPY src ./src
+
+RUN mvn clean package -DskipTests</code></pre></div><h3><span><strong>Why copy them separately?</strong></span></h3><p><span><span><strong>1. </strong></span><code><span>COPY pom.xml .</span></code></span></p><ul><li><div><div><p><span>Copies only the Maven configuration file.</span></p></div></div></li><li><div><div><p><code><span>pom.xml</span></code><span> contains project dependencies and build configurations.</span></p></div></div></li><li><div><div><p><span>Maven downloads the required dependencies.</span></p></div></div></li></ul><p><span><span><strong>2. </strong></span><code><span>RUN mvn dependency:go-offline</span></code></span></p><ul><li><div><div><p><span>Downloads project dependencies in advance.</span></p></div></div></li><li><div><div><p><span>Docker caches this layer if </span><code><span>pom.xml</span></code><span> remains unchanged.</span></p></div></div></li></ul><p><span><span><strong>3. </strong></span><code><span>COPY src ./src</span></code></span></p><ul><li><div><div><p><span>Copies Java source code into the container.</span></p></div></div></li><li><div><div><p><span>If developers modify Java code, Docker can reuse the previously cached Maven dependency layer.</span></p></div></div></li></ul><p><span><span><strong>4. </strong></span><code><span>RUN mvn clean package</span></code></span></p><ul><li><div><div><p><span>Compiles Java source code.</span></p></div></div></li><li><div><div><p><span>Runs tests (unless skipped).</span></p></div></div></li><li><div><div><p><span>Generates the JAR file.</span></p></div></div></li></ul><h3><span><strong>Example scenario</strong></span></h3><div><div>
+Scenario | What happens?
+-- | --
+Only Java source code changes | Docker reuses the dependency download layer
+pom.xml changes | Docker downloads dependencies again
+No changes | Docker can reuse cached build layers
+
+</div></div><h3><span><strong>Interview answer</strong></span></h3><p><span>"We copy pom.xml separately before copying the source code to optimize Docker layer caching. Since dependencies are defined in pom.xml, Docker can reuse the dependency download layer when only the application source code changes. This reduces build time in CI/CD pipelines."</span></p></div></div></div><div></div><!--EndFragment-->
+</body>
+</html>
 
 ---
 
